@@ -113,16 +113,28 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
             );
         }
 
+        const isWorkloadManaged = Boolean(incomingWebhook.use_workload_identity);
+
         let actions = null;
         if (this.props.canChange) {
             actions = (
                 <div className='item-actions'>
-                    <Link to={`/${this.props.team.name}/integrations/incoming_webhooks/edit?id=${incomingWebhook.id}`}>
-                        <FormattedMessage
-                            id='installed_integrations.edit'
-                            defaultMessage='Edit'
-                        />
-                    </Link>
+                    {isWorkloadManaged ? (
+                        <Link to={`/${this.props.team.name}/integrations/workload_identities`}>
+                            <FormattedMessage
+                                id='installed_incoming_webhooks.manage_workload_identity'
+                                defaultMessage='Manage'
+                                description='Action link on an incoming webhook managed by a workload identity.'
+                            />
+                        </Link>
+                    ) : (
+                        <Link to={`/${this.props.team.name}/integrations/incoming_webhooks/edit?id=${incomingWebhook.id}`}>
+                            <FormattedMessage
+                                id='installed_integrations.edit'
+                                defaultMessage='Edit'
+                            />
+                        </Link>
+                    )}
                     {' - '}
                     <DeleteIntegrationLink
                         modalMessage={
@@ -150,24 +162,39 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                     </div>
                     {description}
                     <div className='item-details__row'>
-                        <span className='item-details__url word-break--all'>
-                            <FormattedMessage
-                                id='installed_integrations.url'
-                                defaultMessage='URL: {url}'
-                                values={{
-                                    url: <code>{incomingWebhookId}</code>,
-                                }}
-                            />
-                            <span>
-                                <CopyText
-                                    label={defineMessage({
-                                        id: 'integrations.copy_url',
-                                        defaultMessage: 'Copy URL',
-                                    })}
-                                    value={incomingWebhookId}
-                                />
+                        {isWorkloadManaged ? (
+                            <span
+                                className='item-details__url'
+                                data-testid='webhook-managed-by-workload-identity'
+                            >
+                                <Link to={`/${this.props.team.name}/integrations/workload_identities`}>
+                                    <FormattedMessage
+                                        id='installed_incoming_webhooks.managed_by_workload_identity'
+                                        defaultMessage='Managed by Workload Identity'
+                                        description='Badge shown in place of the legacy URL when an incoming webhook is managed by a workload identity.'
+                                    />
+                                </Link>
                             </span>
-                        </span>
+                        ) : (
+                            <span className='item-details__url word-break--all'>
+                                <FormattedMessage
+                                    id='installed_integrations.url'
+                                    defaultMessage='URL: {url}'
+                                    values={{
+                                        url: <code>{incomingWebhookId}</code>,
+                                    }}
+                                />
+                                <span>
+                                    <CopyText
+                                        label={defineMessage({
+                                            id: 'integrations.copy_url',
+                                            defaultMessage: 'Copy URL',
+                                        })}
+                                        value={incomingWebhookId}
+                                    />
+                                </span>
+                            </span>
+                        )}
                     </div>
                     <div className='item-details__row'>
                         <span className='item-details__creation'>

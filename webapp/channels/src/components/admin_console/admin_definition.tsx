@@ -39,6 +39,8 @@ import {searchableStrings as systemAnalyticsSearchableStrings} from 'components/
 import TeamAnalytics from 'components/analytics/team_analytics';
 import {searchableStrings as teamAnalyticsSearchableStrings} from 'components/analytics/team_analytics/team_analytics';
 import ExternalLink from 'components/external_link';
+import {ActivityConsolePage, IssuersConsolePage, PoliciesConsolePage} from 'components/workload_identities';
+import {WI_MESSAGES} from 'components/workload_identities/messages';
 
 import {AboutLinks, CacheTypes, Constants, DeveloperLinks, DocLinks, LicenseSkus} from 'utils/constants';
 import {ID_PATH_PATTERN} from 'utils/path';
@@ -6495,6 +6497,62 @@ const AdminDefinition: AdminDefinitionType = {
                 },
             },
 
+        },
+    },
+    workload_identities: {
+        icon: (
+            <ShieldOutlineIcon
+                size={14}
+                color={'currentColor'}
+            />
+        ),
+        sectionTitle: defineMessage({
+            id: 'admin.sidebar.workloadIdentities',
+            defaultMessage: 'Workload Identities',
+            description: 'System Console sidebar section title for Workload Identities.',
+        }),
+        id: 'workload_identities',
+        isHidden: it.any(
+            it.configIsFalse('FeatureFlags', 'WorkloadIdentities'),
+            it.not(it.userHasReadPermissionOnSomeResources(RESOURCE_KEYS.WORKLOAD_IDENTITIES)),
+        ),
+        subsections: {
+            issuers: {
+                url: 'workload_identities/issuers',
+                title: WI_MESSAGES['wi.nav.issuers'],
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'WorkloadIdentities'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.WORKLOAD_IDENTITIES.ISSUERS)),
+                ),
+                schema: {
+                    id: 'WorkloadIdentitiesIssuers',
+                    component: IssuersConsolePage,
+                },
+            },
+            policies: {
+                url: 'workload_identities/policies',
+                title: WI_MESSAGES['wi.nav.policies'],
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'WorkloadIdentities'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.WORKLOAD_IDENTITIES.POLICIES)),
+                ),
+                schema: {
+                    id: 'WorkloadIdentitiesPolicies',
+                    component: PoliciesConsolePage,
+                },
+            },
+            activity: {
+                url: 'workload_identities/activity',
+                title: WI_MESSAGES['wi.nav.activity'],
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'WorkloadIdentities'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.WORKLOAD_IDENTITIES.ACTIVITY)),
+                ),
+                schema: {
+                    id: 'WorkloadIdentitiesActivity',
+                    component: ActivityConsolePage,
+                },
+            },
         },
     },
     compliance: {

@@ -30,6 +30,7 @@ type Props = {
     enableCommands: boolean;
     enableOAuthServiceProvider: boolean;
     enableOutgoingOAuthConnections: boolean;
+    enableWorkloadIdentities?: boolean;
     team: Team;
 };
 
@@ -250,6 +251,49 @@ export default class Integrations extends React.PureComponent <Props> {
                 />
             </SystemPermissionGate>,
         );
+
+        if (this.props.enableWorkloadIdentities) {
+            options.push(
+                <TeamPermissionGate
+                    teamId={this.props.team.id}
+                    permissions={[
+                        Permissions.MANAGE_WORKLOAD_IDENTITIES,
+                        Permissions.MANAGE_BOTS,
+                        Permissions.MANAGE_OTHERS_BOTS,
+                        Permissions.MANAGE_INCOMING_WEBHOOKS,
+                        Permissions.MANAGE_OWN_INCOMING_WEBHOOKS,
+                    ]}
+                    key='workloadIdentitiesPermissions'
+                >
+                    <IntegrationOption
+                        key='workloadIdentities'
+                        image={(
+                            <Illustration
+                                height='80px'
+                                width='106px'
+                            >
+                                <OauthApplicationsSvg/>
+                            </Illustration>
+                        )}
+                        title={
+                            <FormattedMessage
+                                id='integrations.workloadIdentities.title'
+                                defaultMessage='Workload Identities'
+                                description='Card title for Workload Identities on the Integrations landing page.'
+                            />
+                        }
+                        description={
+                            <FormattedMessage
+                                id='integrations.workloadIdentities.description'
+                                defaultMessage='Authenticate automations with short-lived federated tokens instead of static secrets'
+                                description='Card description for Workload Identities on the Integrations landing page.'
+                            />
+                        }
+                        link={'/' + this.props.team.name + '/integrations/workload_identities'}
+                    />
+                </TeamPermissionGate>,
+            );
+        }
 
         return (
             <div className='backstage-content row'>
