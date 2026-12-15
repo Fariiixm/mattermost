@@ -168,7 +168,7 @@ func (a *App) CheckIncomingWebhookWorkloadAuth(rctx request.CTX, hookID string, 
 	}
 
 	if !a.CheckWorkloadIdentityRateLimit(r) {
-		return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.rate_limited.app_error", nil, "", http.StatusTooManyRequests)
+		return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "", http.StatusUnauthorized)
 	}
 
 	binding, err := a.Srv().Store().WorkloadIdentity().GetBindingByTargetRef(rctx, model.TargetKindIncomingWebhook, hook.Id)
@@ -376,16 +376,82 @@ func (a *App) WorkloadIdentityRotateWebhookBinding(rctx request.CTX, actorID, id
 func (a *App) WorkloadIdentityPopulateBindingViews(bindings []*model.WorkloadTargetBinding) []*model.WorkloadTargetBinding {
 	out := make([]*model.WorkloadTargetBinding, 0, len(bindings))
 	for _, b := range bindings {
-		cp := *b
-		if cp.Kind == model.TargetKindIncomingWebhook {
-			if hook, appErr := a.GetIncomingWebhook(cp.TargetRef); appErr == nil && hook != nil {
-				cp.LegacyURLActive = !hook.UseWorkloadIdentity
-			}
-			cp.TargetRef = model.MaskTargetRef(cp.Kind, cp.TargetRef)
-		}
-		out = append(out, &cp)
+		out = append(out, a.WorkloadIdentityPopulateBindingView(b))
 	}
 	return out
+}
+
+// WorkloadIdentityPopulateBindingView sets computed fields like LegacyURLActive and masks raw webhook IDs on one binding.
+func (a *App) WorkloadIdentityPopulateBindingView(b *model.WorkloadTargetBinding) *model.WorkloadTargetBinding {
+	cp := *b
+	if cp.Kind == model.TargetKindIncomingWebhook {
+		if hook, appErr := a.GetIncomingWebhook(cp.TargetRef); appErr == nil && hook != nil {
+			cp.LegacyURLActive = !hook.UseWorkloadIdentity
+		}
+		cp.TargetRef = model.MaskTargetRef(cp.Kind, cp.TargetRef)
+	}
+	return &cp
+}
+
+// WorkloadIdentityDecidingPolicy returns the policy governing an identity for a target kind.
+func (a *App) WorkloadIdentityDecidingPolicy(rctx request.CTX, policies []*model.WorkloadPolicy, identity *model.WorkloadIdentity, target model.TargetKind) (*model.WorkloadPolicy, error) {
+	ownersDir := &wiOwnerDirectory{app: a, rctx: rctx}
+	_, groups, err := ownersDir.ActiveOwners(rctx.Context(), identity.ID)
+	if err != nil {
+		return nil, err
+	}
+	return policy.Select(policies, policy.Subject{
+		Identity:    identity,
+		OwnerGroups: groups,
+		TargetKind:  target,
+	}), nil
+}
+
+// WorkloadIdentitySetBotEnforcement toggles UseWorkloadIdentity on an identity's bot.
+// Enabling enforcement revokes all existing non-workload static PATs on the bot.
+func (a *App) WorkloadIdentitySetBotEnforcement(rctx request.CTX, identityID string, enforce bool) (*model.Bot, *model.AppError) {
+	ws := a.Srv().Store().WorkloadIdentity()
+	ident, err := ws.GetIdentity(rctx, identityID)
+	if err != nil {
+		return nil, wiStoreErrToAppErr("WorkloadIdentitySetBotEnforcement", err)
+	}
+	if ident.BotUserID == "" {
+		return nil, model.NewAppError("WorkloadIdentitySetBotEnforcement", "api.workload_identity.no_bot.app_error", nil, "", http.StatusBadRequest)
+	}
+	bot, err := a.Srv().Store().Bot().Get(ident.BotUserID, false)
+	if err != nil {
+		return nil, model.NewAppError("WorkloadIdentitySetBotEnforcement", "app.bot.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	bot.UseWorkloadIdentity = enforce
+	updated, err := a.Srv().Store().Bot().Update(bot)
+	if err != nil {
+		return nil, model.NewAppError("WorkloadIdentitySetBotEnforcement", "app.bot.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if enforce {
+		toks, tErr := a.Srv().Store().UserAccessToken().GetByUser(ident.BotUserID, 0, 500)
+		if tErr == nil {
+			for _, tok := range toks {
+				if tok.WorkloadIdentityId == "" {
+					_ = a.RevokeUserAccessToken(rctx, tok)
+				}
+			}
+		}
+		_ = a.RevokeAllSessions(rctx, ident.BotUserID)
+	}
+	return updated, nil
+}
+
+// WorkloadIdentityAudit logs an administrative workload identity audit record.
+func (a *App) WorkloadIdentityAudit(rctx request.CTX, eventName, actorID string, meta map[string]any) {
+	rec := &model.AuditRecord{
+		EventName: eventName,
+		Status:    model.AuditStatusSuccess,
+		Meta:      map[string]any{"actor_id": actorID},
+	}
+	for k, v := range meta {
+		rec.AddMeta(k, v)
+	}
+	a.LogAuditRec(rctx, rec, nil)
 }
 
 // WorkloadIdentityWebhookHMACRef returns a deterministic opaque ref for an unmanaged webhook ID
