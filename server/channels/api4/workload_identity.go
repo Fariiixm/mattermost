@@ -204,8 +204,7 @@ func writeWIErr(w http.ResponseWriter, status int, msg string) {
 }
 
 func writeWIStoreErr(w http.ResponseWriter, err error, notFound string) {
-	var nf *store.ErrNotFound
-	if errors.As(err, &nf) {
+	if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 		writeWIErr(w, http.StatusNotFound, notFound)
 		return
 	}

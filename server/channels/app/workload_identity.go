@@ -251,10 +251,10 @@ func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string) (*mod
 	ident.StatusReason = "Suspended by an administrator"
 	ident.SuspendedByAdmin = true
 	ident.UpdatedAt = now
-	if err := ws.UpdateIdentity(rctx, ident); err != nil {
+	if err = ws.UpdateIdentity(rctx, ident); err != nil {
 		return nil, wiStoreErrToAppErr("WorkloadIdentitySuspend", err)
 	}
-	if err := a.WorkloadIdentityExchangeService(rctx).RevokeIdentityTokens(rctx.Context(), ident.ID); err != nil {
+	if err = a.WorkloadIdentityExchangeService(rctx).RevokeIdentityTokens(rctx.Context(), ident.ID); err != nil {
 		return nil, model.NewAppError("WorkloadIdentitySuspend", "api.workload_identity.revoke_tokens.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
 	updated, err := ws.GetIdentity(rctx, identityID)
@@ -532,12 +532,10 @@ func (a *App) EvaluateStaticTokenCompliance(rctx request.CTX, ident *model.Workl
 }
 
 func wiStoreErrToAppErr(where string, err error) *model.AppError {
-	var nf *store.ErrNotFound
-	if errors.As(err, &nf) {
+	if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 		return model.NewAppError(where, "api.workload_identity.not_found.app_error", nil, err.Error(), http.StatusNotFound)
 	}
-	var cf *store.ErrConflict
-	if errors.As(err, &cf) {
+	if _, ok := errors.AsType[*store.ErrConflict](err); ok {
 		return model.NewAppError(where, "api.workload_identity.conflict.app_error", nil, err.Error(), http.StatusConflict)
 	}
 	return model.NewAppError(where, "api.workload_identity.internal.app_error", nil, err.Error(), http.StatusInternalServerError)

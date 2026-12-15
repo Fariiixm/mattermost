@@ -200,9 +200,9 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	var req struct {
-		Name        string   `json:"name"`
-		Description string   `json:"description"`
-		BotUserID   string   `json:"bot_user_id"`
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		BotUserID   string `json:"bot_user_id"`
 		CreateBot   *struct {
 			Username    string `json:"username"`
 			DisplayName string `json:"display_name"`
@@ -520,15 +520,15 @@ func createWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 	var req struct {
-		Name           string                        `json:"name"`
-		Type           model.WorkloadAuthMethodType  `json:"type"`
-		Enabled        *bool                         `json:"enabled"`
-		ExpiresAt      int64                         `json:"expires_at"`
-		IssuerID       string                        `json:"issuer_id"`
-		TemplateParams map[string]string             `json:"template_params"`
-		Audience       string                        `json:"audience"`
+		Name           string                          `json:"name"`
+		Type           model.WorkloadAuthMethodType    `json:"type"`
+		Enabled        *bool                           `json:"enabled"`
+		ExpiresAt      int64                           `json:"expires_at"`
+		IssuerID       string                          `json:"issuer_id"`
+		TemplateParams map[string]string               `json:"template_params"`
+		Audience       string                          `json:"audience"`
 		OIDCConfig     *model.WorkloadOIDCMethodConfig `json:"oidc_config"`
-		TokenID        string                        `json:"token_id"`
+		TokenID        string                          `json:"token_id"`
 	}
 	if !decodeWIJSON(w, r, &req) {
 		return
@@ -840,8 +840,7 @@ func deleteWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 		return
 	}
 	if err := ws.DeleteBinding(c.AppContext, binding.ID); err != nil {
-		var nf *store.ErrNotFound
-		if !errors.As(err, &nf) {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 			writeWIErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
@@ -935,8 +934,7 @@ func wiIsManagedBot(c *Context, botUserID string) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	var nf *store.ErrNotFound
-	if errors.As(err, &nf) {
+	if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 		return false, nil
 	}
 	return false, err

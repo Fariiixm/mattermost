@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -206,7 +207,7 @@ func TestWorkloadIdentitiesPermissions(t *testing.T) {
 	w.th.BasicUser.Roles = w.th.BasicUser.Roles + " " + role.Name
 	_, appErr = w.th.App.UpdateUserRoles(w.th.Context, w.th.BasicUser.Id, w.th.BasicUser.Roles, false)
 	require.Nil(t, appErr)
-	w.th.Client.Logout(context.Background())
+	_, _ = w.th.Client.Logout(context.Background())
 	_, _, err := w.th.Client.Login(context.Background(), w.th.BasicUser.Email, w.th.BasicUser.Password)
 	require.NoError(t, err)
 	delegatedToken := w.th.Client.AuthToken
@@ -443,9 +444,7 @@ func TestWorkloadIdentitiesMultiProviderAuth(t *testing.T) {
 					"exp": time.Now().Add(2 * time.Minute).Unix(),
 					"jti": model.NewId(),
 				}
-				for k, v := range base {
-					c[k] = v
-				}
+				maps.Copy(c, base)
 				tok, mErr := srv.MintToken(c)
 				require.NoError(t, mErr)
 				return tok
@@ -737,7 +736,9 @@ func TestWorkloadIdentitiesReportOnlyAndEnforcePolicy(t *testing.T) {
 		},
 	})
 	require.Equal(t, http.StatusCreated, st, string(raw))
-	var ident struct{ ID string `json:"id"` }
+	var ident struct {
+		ID string `json:"id"`
+	}
 	require.NoError(t, json.Unmarshal(raw, &ident))
 
 	st, raw = w.admin(http.MethodPost, "/identities/"+ident.ID+"/methods", map[string]any{
@@ -873,7 +874,9 @@ func TestWorkloadIdentitiesOwnerLiveness(t *testing.T) {
 	// Issue a bot token while active.
 	st, raw = w.exchange(ident.ID, mint())
 	require.Equal(t, http.StatusOK, st, string(raw))
-	var ex struct{ AccessToken string `json:"access_token"` }
+	var ex struct {
+		AccessToken string `json:"access_token"`
+	}
 	require.NoError(t, json.Unmarshal(raw, &ex))
 
 	// Deactivate ownerA -> immediately transitions to degraded via app.UpdateActive hook.
@@ -948,7 +951,9 @@ func TestWorkloadIdentitiesStaticTokenAdoptionAndRevocation(t *testing.T) {
 		"owner_ids":   []string{w.th.SystemAdminUser.Id, owner2.Id},
 	})
 	require.Equal(t, http.StatusCreated, st, string(raw))
-	var ident struct{ ID string `json:"id"` }
+	var ident struct {
+		ID string `json:"id"`
+	}
 	require.NoError(t, json.Unmarshal(raw, &ident))
 
 	// Static token without expiry is refused by enforce policy.
@@ -1128,7 +1133,7 @@ func TestWorkloadIdentitiesWebhookAdoptRotateAndPresentation(t *testing.T) {
 		return tok
 	}
 	tok1 := mint("svc:alerts")
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		st, raw = w.presentWebhook(binding.ID, tok1, fmt.Sprintf("Caller URL post %d", i))
 		require.Equal(t, http.StatusOK, st, string(raw))
 	}

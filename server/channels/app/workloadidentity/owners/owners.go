@@ -45,10 +45,7 @@ func Evaluate(in Input) Result {
 	if in.ActiveOwners <= 0 {
 		return Result{Status: model.WorkloadIdentityStatusSuspended, Reason: "No active owner"}
 	}
-	minOwners := in.Rules.MinOwners
-	if minOwners < 1 {
-		minOwners = 1
-	}
+	minOwners := max(in.Rules.MinOwners, 1)
 	if in.ActiveOwners >= minOwners {
 		return Result{Status: model.WorkloadIdentityStatusActive}
 	}

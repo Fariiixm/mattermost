@@ -7,9 +7,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/owners"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/policy"
-	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // OwnerDirectory reports how many of an identity's owners are still active, and the groups they belong to.
@@ -79,11 +79,11 @@ func (s *Service) RevokeIdentityTokens(ctx context.Context, identityID string) e
 		return fmt.Errorf("failed to list live tokens: %w", err)
 	}
 	for _, t := range live {
-		if err := s.tokenIssuer.RevokeBotToken(ctx, t.ExternalTokenID); err != nil {
+		if err = s.tokenIssuer.RevokeBotToken(ctx, t.ExternalTokenID); err != nil {
 			return fmt.Errorf("failed to revoke token %s: %w", t.ID, err)
 		}
 	}
-	if err := s.tokens.MarkAllIdentityTokensRevoked(ctx, identityID, now); err != nil {
+	if err = s.tokens.MarkAllIdentityTokensRevoked(ctx, identityID, now); err != nil {
 		return fmt.Errorf("failed to mark tokens revoked: %w", err)
 	}
 
@@ -96,7 +96,7 @@ func (s *Service) RevokeIdentityTokens(ctx context.Context, identityID string) e
 			continue
 		}
 		if m.StaticConfig.SourceKind == "bot_token" && m.StaticConfig.TokenID != "" {
-			if err := s.tokenIssuer.RevokeBotToken(ctx, m.StaticConfig.TokenID); err != nil {
+			if err = s.tokenIssuer.RevokeBotToken(ctx, m.StaticConfig.TokenID); err != nil {
 				return fmt.Errorf("failed to revoke adopted static token %s: %w", m.StaticConfig.TokenID, err)
 			}
 		}

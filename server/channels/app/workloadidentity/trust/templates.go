@@ -5,6 +5,7 @@ package trust
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -158,9 +159,7 @@ func Build(tpl model.WorkloadIssuerTemplate, issuerID string, params map[string]
 		return nil, fmt.Errorf("unknown template %q", tpl)
 	}
 	cfg.TemplateParams = map[string]string{}
-	for k, v := range params {
-		cfg.TemplateParams[k] = v
-	}
+	maps.Copy(cfg.TemplateParams, params)
 	if err := ValidateOIDCConfig(cfg); err != nil {
 		return nil, err
 	}

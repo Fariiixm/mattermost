@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/oidc"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/policy"
-	"github.com/mattermost/mattermost/server/public/model"
 )
 
 const (
@@ -151,10 +151,7 @@ func (s *Service) Exchange(ctx context.Context, req Request) (*Response, error) 
 	}
 
 	// Single use: each external token exchanges at most once.
-	ttl := pr.verified.ExpiresAt.Sub(a.now) + oidc.DefaultClockSkew
-	if ttl < time.Minute {
-		ttl = time.Minute
-	}
+	ttl := max(pr.verified.ExpiresAt.Sub(a.now)+oidc.DefaultClockSkew, time.Minute)
 	claimed, err := s.replay.Claim(ctx, pr.issuer.ID, pr.verified.TokenID, ttl)
 	if err != nil {
 		return nil, a.refuse(ctx, refusal{reason: "Replay store unavailable", methodID: pr.method.ID})

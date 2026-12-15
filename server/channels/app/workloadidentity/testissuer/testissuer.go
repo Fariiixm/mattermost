@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -270,8 +271,6 @@ func padBytes(b []byte, size int) []byte {
 
 func cloneClaims(in jwt.MapClaims) jwt.MapClaims {
 	out := make(jwt.MapClaims, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
+	maps.Copy(out, in)
 	return out
 }

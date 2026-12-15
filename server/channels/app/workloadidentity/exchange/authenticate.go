@@ -6,12 +6,13 @@ package exchange
 import (
 	"context"
 	"errors"
+	"maps"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/oidc"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/policy"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
-	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // refusal is why a request was refused. Callers only ever see ErrInvalidGrant.
@@ -240,16 +241,13 @@ func (s *Service) persistPins(ctx context.Context, pr *proof) error {
 	if m.OIDCConfig.PinnedIDs == nil {
 		m.OIDCConfig.PinnedIDs = make(map[string]string)
 	}
-	for k, v := range pr.newPins {
-		m.OIDCConfig.PinnedIDs[k] = v
-	}
+	maps.Copy(m.OIDCConfig.PinnedIDs, pr.newPins)
 	m.UpdatedAt = pr.nowMs
 	return s.methods.UpdateMethod(ctx, m)
 }
 
 func verifyReason(err error) string {
-	var ve *oidc.VerifyError
-	if errors.As(err, &ve) {
+	if ve, ok := errors.AsType[*oidc.VerifyError](err); ok {
 		return ve.Reason
 	}
 	return err.Error()

@@ -6,6 +6,7 @@ package trust
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -96,12 +97,7 @@ func matchClaimCondition(cond model.WorkloadClaimCondition, actual string) bool 
 	case model.WorkloadClaimOpEquals:
 		return len(cond.Values) == 1 && cond.Values[0] == actual
 	case model.WorkloadClaimOpIn:
-		for _, v := range cond.Values {
-			if v == actual {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(cond.Values, actual)
 	default:
 		return false
 	}

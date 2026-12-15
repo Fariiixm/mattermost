@@ -11,8 +11,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
 )
 
 const (

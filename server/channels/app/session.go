@@ -643,8 +643,7 @@ func (a *App) CreateUserAccessToken(rctx request.CTX, token *model.UserAccessTok
 	if a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() && token.WorkloadIdentityId == "" {
 		bot, bErr := a.Srv().Store().Bot().Get(user.Id, true)
 		if bErr != nil {
-			var nf *store.ErrNotFound
-			if !errors.As(bErr, &nf) {
+			if _, ok := errors.AsType[*store.ErrNotFound](bErr); !ok {
 				return nil, model.NewAppError("CreateUserAccessToken", "app.bot.get.app_error", nil, "", http.StatusInternalServerError).Wrap(bErr)
 			}
 		} else if bot != nil && bot.UseWorkloadIdentity {
@@ -714,8 +713,7 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 	if a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
 		bot, bErr := a.Srv().Store().Bot().Get(user.Id, true)
 		if bErr != nil {
-			var nf *store.ErrNotFound
-			if !errors.As(bErr, &nf) {
+			if _, ok := errors.AsType[*store.ErrNotFound](bErr); !ok {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "bot_lookup_failed", http.StatusUnauthorized)
 			}
 		} else if bot != nil && bot.UseWorkloadIdentity {

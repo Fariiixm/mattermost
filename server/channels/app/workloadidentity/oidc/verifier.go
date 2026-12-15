@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -338,12 +339,7 @@ func isAllowedAlg(alg string, allowed []string) bool {
 	if !allowedAsymmetricAlgs[alg] {
 		return false
 	}
-	for _, a := range allowed {
-		if a == alg {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(allowed, alg)
 }
 
 func classifyJWTError(err error) *VerifyError {

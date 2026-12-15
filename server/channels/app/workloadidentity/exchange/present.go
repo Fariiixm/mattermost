@@ -7,8 +7,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/oidc"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/oidc"
 )
 
 // PresentRequest is a token a workload sends on each call to a target binding, such as an incoming webhook.
@@ -55,10 +55,7 @@ func (s *Service) Present(ctx context.Context, req PresentRequest) (*model.Workl
 	}
 
 	if adm.policy != nil && adm.policy.TokenRules.RequireSingleUseWebhookTokens {
-		ttl := pr.verified.ExpiresAt.Sub(a.now) + oidc.DefaultClockSkew
-		if ttl < time.Minute {
-			ttl = time.Minute
-		}
+		ttl := max(pr.verified.ExpiresAt.Sub(a.now)+oidc.DefaultClockSkew, time.Minute)
 		claimed, claimErr := s.replay.Claim(ctx, pr.issuer.ID, pr.verified.TokenID, ttl)
 		if claimErr != nil {
 			return nil, a.refuse(ctx, refusal{reason: "Replay store unavailable", methodID: pr.method.ID})
