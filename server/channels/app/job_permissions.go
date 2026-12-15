@@ -107,6 +107,7 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeAutoTranslationRecovery:       internalJobPermissions,
 	model.JobTypeCleanupExpiredAccessTokens:    internalJobPermissions,
 	model.JobTypeNotifyExpiringAccessTokens:    internalJobPermissions,
+	model.JobTypeWorkloadIdentityGovernance:    internalJobPermissions,
 }
 
 // SessionHasPermissionToCreateJob returns whether the session may create the job and the permission

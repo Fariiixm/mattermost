@@ -1284,6 +1284,7 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
 			return nil, err
 		}
+		a.ReconcileWorkloadIdentitiesForOwner(rctx, ruser.Id)
 	}
 
 	if appErr := a.invalidateUserChannelMembersCaches(rctx, user.Id); appErr != nil {

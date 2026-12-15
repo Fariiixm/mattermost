@@ -61,6 +61,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/mobile_session_metadata"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/notify_admin"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/notify_expiring_access_tokens"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs/workload_identity_governance"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/plugins"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/post_persistent_notifications"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/product_notices"
@@ -177,6 +178,9 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
+
+	wiRuntimeMu sync.Mutex
+	wiRuntime   *workloadIdentityRuntime
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -1911,6 +1915,12 @@ func (s *Server) initJobs() {
 		model.JobTypeNotifyExpiringAccessTokens,
 		notify_expiring_access_tokens.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).NotifyExpiringAccessTokens),
 		notify_expiring_access_tokens.MakeScheduler(s.Jobs),
+	)
+
+	s.Jobs.RegisterJobType(
+		model.JobTypeWorkloadIdentityGovernance,
+		workload_identity_governance.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).RunWorkloadIdentityGovernance),
+		workload_identity_governance.MakeScheduler(s.Jobs),
 	)
 
 	s.Jobs.RegisterJobType(
