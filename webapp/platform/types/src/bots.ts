@@ -14,6 +14,7 @@ export type Bot = {
     // system_owned is true for protected, system-owned bots (e.g. system-bot,
     // content-review) that the server prevents from being disabled.
     system_owned?: boolean;
+    use_workload_identity?: boolean;
 };
 
 // BotPatch is a description of what fields to update on an existing bot.
