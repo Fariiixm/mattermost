@@ -483,3 +483,7 @@ channels/db/migrations/postgres/000243_create_channelmembers_scheme_admin_index.
 channels/db/migrations/postgres/000243_create_channelmembers_scheme_admin_index.up.sql
 channels/db/migrations/postgres/000244_drop_post_attributes_group.down.sql
 channels/db/migrations/postgres/000244_drop_post_attributes_group.up.sql
+channels/db/migrations/postgres/000245_create_workload_identities_tables.down.sql
+channels/db/migrations/postgres/000245_create_workload_identities_tables.up.sql
+channels/db/migrations/postgres/000246_add_workload_identity_columns.down.sql
+channels/db/migrations/postgres/000246_add_workload_identity_columns.up.sql
